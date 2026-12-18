@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/dashboardFragment"
+        android:icon="@drawable/ic_nav_occupancy"
+        android:title="@string/nav_home" />
+    <item
+        android:id="@+id/checkInFragment"
+        android:icon="@drawable/ic_nav_qr"
+        android:title="@string/nav_checkin" />
+    <item
+        android:id="@+id/aiAdvisorFragment"
+        android:icon="@drawable/ic_nav_ai"
+        android:title="@string/nav_ai" />
+    <item
+        android:id="@+id/bookingFragment"
+        android:icon="@drawable/ic_nav_booking"
+        android:title="@string/nav_booking" />
+    <item
+        android:id="@+id/profileFragment"
+        android:icon="@drawable/ic_nav_profile"
+        android:title="@string/nav_profile" />
+</menu>

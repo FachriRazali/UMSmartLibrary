@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Core Surfaces & Backgrounds -->
+    <color name="bg_cream">#F8F9FA</color>
+    <color name="bg_warm_cream">#F5F5DC</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="border_hairline">#E5E7EB</color>
+    <color name="divider_subtle">#F1F3F5</color>
+
+    <!-- Brand Accents -->
+    <color name="primary_forest">#2E7D32</color>
+    <color name="primary_forest_dark">#1B5E20</color>
+    <color name="secondary_sage">#839174</color>
+    <color name="accent_sage_soft">#E8F5E9</color>
+
+    <!-- Typography -->
+    <color name="text_charcoal">#1A1A1A</color>
+    <color name="text_slate">#6B7280</color>
+    <color name="text_muted">#9CA3AF</color>
+
+    <!-- Capacity Status Indicators -->
+    <color name="status_low_text">#2E7D32</color>
+    <color name="status_low_bg">#E8F5E9</color>
+    <color name="status_moderate_text">#B45309</color>
+    <color name="status_moderate_bg">#FEF3C7</color>
+    <color name="status_high_text">#B91C1C</color>
+    <color name="status_high_bg">#FEE2E2</color>
+
+    <!-- Neutral & Interactive -->
+    <color name="chip_unselected_bg">#FFFFFF</color>
+    <color name="chip_selected_bg">#2E7D32</color>
+    <color name="progress_track">#EDF2F7</color>
+    <color name="scanner_overlay">#99000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>
