@@ -26,7 +26,9 @@ import com.um.smartlibrary.data.model.StudyZone;
 import com.um.smartlibrary.data.repository.SeedDataHelper;
 import com.um.smartlibrary.data.repository.ZoneRepository;
 import com.um.smartlibrary.databinding.FragmentAiAdvisorBinding;
+import com.um.smartlibrary.utils.OccupancyUtils;
 
+import java.util.Calendar;
 import java.util.List;
 
 public class AiAdvisorFragment extends Fragment {
@@ -37,6 +39,7 @@ public class AiAdvisorFragment extends Fragment {
     private StudySpaceRecommender recommender;
     private RecommendationAdapter adapter;
     private List<StudyZone> latestZones = SeedDataHelper.getDefaultZones();
+    private boolean showWeekendForecast = false;
 
     @Nullable
     @Override
@@ -60,6 +63,18 @@ public class AiAdvisorFragment extends Fragment {
                 ? getString(R.string.ai_mode_gemini)
                 : getString(R.string.ai_mode_local));
 
+        showWeekendForecast = PeakHourForecaster.isTodayWeekend();
+        if (showWeekendForecast) {
+            binding.chipWeekend.setChecked(true);
+        } else {
+            binding.chipWeekday.setChecked(true);
+        }
+        binding.cgForecastDay.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            showWeekendForecast = checkedIds.get(0) == R.id.chip_weekend;
+            renderPeakHourForecast();
+        });
+
         renderPeakHourForecast();
 
         zonesListener = zoneRepository.observeZones(new ZoneRepository.ZonesListener() {
@@ -67,6 +82,7 @@ public class AiAdvisorFragment extends Fragment {
             public void onZonesUpdated(List<StudyZone> zones, boolean isFromFallback) {
                 if (!isAdded()) return;
                 latestZones = zones;
+                renderPeakHourForecast();
             }
 
             @Override
@@ -79,8 +95,24 @@ public class AiAdvisorFragment extends Fragment {
         runRecommendation();
     }
 
+    private int computeCurrentOccupancyPercent() {
+        int occ = 0;
+        int total = 0;
+        for (StudyZone z : latestZones) {
+            occ += z.getOccupiedSeats();
+            total += z.getTotalSeats();
+        }
+        return total > 0 ? OccupancyUtils.calculatePercentage(occ, total) : -1;
+    }
+
     private void renderPeakHourForecast() {
-        List<HourlyForecast> forecasts = PeakHourForecaster.getTodayForecast();
+        int currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        int livePct = showWeekendForecast == PeakHourForecaster.isTodayWeekend()
+                ? computeCurrentOccupancyPercent()
+                : -1;
+        List<HourlyForecast> forecasts = PeakHourForecaster.getForecast(
+                showWeekendForecast, currentHour, livePct);
+
         binding.tvQuietestWindow.setText(getString(
                 R.string.ai_quietest_window,
                 PeakHourForecaster.getQuietestWindowSummary(forecasts)
@@ -105,6 +137,7 @@ public class AiAdvisorFragment extends Fragment {
             int barHeight = Math.max((int) (8 * density), (int) (maxBarHeightPx * (f.getPredictedPercent() / 100f)));
             LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(barWidthPx, barHeight);
             bar.setLayoutParams(barParams);
+            bar.setContentDescription(f.getLabel() + ": " + f.getPredictedPercent() + "%");
 
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(6 * density);

@@ -48,6 +48,7 @@
             android:layout_width="0dp"
             android:layout_height="@dimen/progress_height"
             android:layout_marginTop="14dp"
+            android:contentDescription="@string/cd_zone_progress"
             android:max="100"
             android:progressDrawable="@drawable/progress_slim"
             app:layout_constraintEnd_toEndOf="parent"

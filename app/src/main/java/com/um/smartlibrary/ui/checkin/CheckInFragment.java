@@ -6,7 +6,9 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,9 +20,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.firebase.firestore.ListenerRegistration;
 import com.um.smartlibrary.R;
+import com.um.smartlibrary.data.model.CheckInLog;
 import com.um.smartlibrary.data.model.Student;
 import com.um.smartlibrary.data.model.StudyZone;
 import com.um.smartlibrary.data.repository.AuthRepository;
@@ -36,7 +40,10 @@ public class CheckInFragment extends Fragment {
     private FragmentCheckinBinding binding;
     private AuthRepository authRepository;
     private CheckInRepository checkInRepository;
+    private CheckInLogAdapter logAdapter;
     private ListenerRegistration studentListener;
+    private ListenerRegistration logsListener;
+    private String observingLogsForUserId;
     private Student currentStudent;
 
     private final ActivityResultLauncher<String> cameraPermissionLauncher =
@@ -44,7 +51,11 @@ public class CheckInFragment extends Fragment {
                 if (granted) {
                     launchScanner();
                 } else if (isAdded()) {
-                    Toast.makeText(requireContext(), R.string.camera_permission_rationale, Toast.LENGTH_LONG).show();
+                    if (!shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+                        showOpenSettingsDialog();
+                    } else {
+                        Toast.makeText(requireContext(), R.string.camera_permission_rationale, Toast.LENGTH_LONG).show();
+                    }
                 }
             });
 
@@ -74,6 +85,10 @@ public class CheckInFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         authRepository = new AuthRepository();
         checkInRepository = new CheckInRepository();
+        logAdapter = new CheckInLogAdapter();
+
+        binding.rvCheckinLogs.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.rvCheckinLogs.setAdapter(logAdapter);
 
         studentListener = authRepository.observeCurrentStudent(new AuthRepository.StudentCallback() {
             @Override
@@ -81,6 +96,7 @@ public class CheckInFragment extends Fragment {
                 if (!isAdded()) return;
                 currentStudent = student;
                 bindStudentPass(student);
+                subscribeToLogs(student.getUserId());
             }
 
             @Override
@@ -92,6 +108,34 @@ public class CheckInFragment extends Fragment {
 
         binding.btnScanQr.setOnClickListener(v -> checkPermissionAndScan());
         binding.btnSimulateScan.setOnClickListener(v -> showSimulateScanDialog());
+    }
+
+    private void subscribeToLogs(String userId) {
+        if (userId == null || userId.equals(observingLogsForUserId)) {
+            return;
+        }
+        if (logsListener != null) {
+            logsListener.remove();
+            logsListener = null;
+        }
+        observingLogsForUserId = userId;
+        logsListener = checkInRepository.observeUserCheckInLogs(userId, new CheckInRepository.LogsListener() {
+            @Override
+            public void onLogsUpdated(List<CheckInLog> logs) {
+                if (!isAdded()) return;
+                boolean hasLogs = logs != null && !logs.isEmpty();
+                binding.tvHistoryEmpty.setVisibility(hasLogs ? View.GONE : View.VISIBLE);
+                binding.rvCheckinLogs.setVisibility(hasLogs ? View.VISIBLE : View.GONE);
+                logAdapter.submitList(logs);
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isAdded()) return;
+                binding.tvHistoryEmpty.setVisibility(View.VISIBLE);
+                binding.rvCheckinLogs.setVisibility(View.GONE);
+            }
+        });
     }
 
     private void bindStudentPass(Student student) {
@@ -124,6 +168,19 @@ public class CheckInFragment extends Fragment {
         } else {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
         }
+    }
+
+    private void showOpenSettingsDialog() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.camera_permission_settings_title)
+                .setMessage(R.string.camera_permission_settings_msg)
+                .setPositiveButton(R.string.btn_open_settings, (dialog, which) -> {
+                    Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    intent.setData(Uri.fromParts("package", requireContext().getPackageName(), null));
+                    startActivity(intent);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void launchScanner() {
@@ -189,6 +246,11 @@ public class CheckInFragment extends Fragment {
             studentListener.remove();
             studentListener = null;
         }
+        if (logsListener != null) {
+            logsListener.remove();
+            logsListener = null;
+        }
+        observingLogsForUserId = null;
         binding = null;
     }
 }

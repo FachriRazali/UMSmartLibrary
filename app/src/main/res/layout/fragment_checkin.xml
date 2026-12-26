@@ -55,7 +55,7 @@
                     style="@style/TextAppearance.UM.Title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="UM Student" />
+                    android:text="@string/checkin_default_student" />
 
                 <TextView
                     android:id="@+id/tv_pass_matric"
@@ -121,6 +121,52 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/btn_simulate_scan" />
+
+        <!-- Recent Check-in Activity -->
+        <TextView
+            android:id="@+id/tv_history_title"
+            style="@style/TextAppearance.UM.Title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:text="@string/checkin_history_title"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/progress_checkin" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card_history"
+            style="@style/Widget.UM.Card"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_history_title">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/spacing_md"
+                android:paddingVertical="@dimen/spacing_sm">
+
+                <TextView
+                    android:id="@+id/tv_history_empty"
+                    style="@style/TextAppearance.UM.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingVertical="@dimen/spacing_sm"
+                    android:text="@string/checkin_history_empty" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_checkin_logs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

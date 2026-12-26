@@ -42,6 +42,19 @@ public class ProfileFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         authRepository = new AuthRepository();
 
+        updateEmailVerificationUi();
+        authRepository.refreshAuthState(new AuthRepository.AuthCallback() {
+            @Override
+            public void onSuccess() {
+                if (isAdded()) updateEmailVerificationUi();
+            }
+
+            @Override
+            public void onError(String message) {
+                // Non-blocking refresh
+            }
+        });
+
         studentListener = authRepository.observeCurrentStudent(new AuthRepository.StudentCallback() {
             @Override
             public void onLoaded(Student student) {
@@ -59,9 +72,40 @@ public class ProfileFragment extends Fragment {
 
         binding.btnEditProfile.setOnClickListener(v -> showEditProfileDialog());
         binding.btnSeedDemo.setOnClickListener(v -> seedDemoData());
+        binding.btnResendVerify.setOnClickListener(v -> resendVerificationEmail());
         binding.btnLogout.setOnClickListener(v -> {
             authRepository.signOut();
             NavHostFragment.findNavController(this).navigate(R.id.action_profile_to_login);
+        });
+    }
+
+    private void updateEmailVerificationUi() {
+        boolean verified = authRepository.isEmailVerified();
+        binding.tvEmailVerifyPill.setText(getString(
+                verified ? R.string.email_verified_badge : R.string.email_unverified_badge));
+        binding.tvEmailVerifyPill.setTextColor(ContextCompat.getColor(requireContext(),
+                verified ? R.color.status_low_text : R.color.status_moderate_text));
+        binding.tvEmailVerifyPill.getBackground().setTint(ContextCompat.getColor(requireContext(),
+                verified ? R.color.status_low_bg : R.color.status_moderate_bg));
+        binding.btnResendVerify.setVisibility(verified ? View.GONE : View.VISIBLE);
+    }
+
+    private void resendVerificationEmail() {
+        binding.btnResendVerify.setEnabled(false);
+        authRepository.sendEmailVerification(new AuthRepository.AuthCallback() {
+            @Override
+            public void onSuccess() {
+                if (!isAdded()) return;
+                binding.btnResendVerify.setEnabled(true);
+                Toast.makeText(requireContext(), R.string.msg_verify_email_sent, Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isAdded()) return;
+                binding.btnResendVerify.setEnabled(true);
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            }
         });
     }
 

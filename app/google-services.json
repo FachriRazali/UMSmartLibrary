@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "123456789012",
-    "project_id": "um-smart-library-demo",
-    "storage_bucket": "um-smart-library-demo.appspot.com"
+    "project_number": "659298452242",
+    "project_id": "smart-libary-ee79c",
+    "storage_bucket": "smart-libary-ee79c.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:123456789012:android:abcdef1234567890abcdef",
+        "mobilesdk_app_id": "1:659298452242:android:1da15422a3e5a4f2dc69cb",
         "android_client_info": {
           "package_name": "com.um.smartlibrary"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDemoPlaceholderKeyReplaceWithRealFirebaseKey"
+          "current_key": "AIzaSyB8yKVVMLJaUXuSRrd7JymSbpKPsAWyWTI"
         }
       ],
       "services": {

@@ -39,10 +39,15 @@
     <string name="error_password_short">Password must be at least 6 characters.</string>
     <string name="error_field_required">This field is required.</string>
     <string name="msg_reset_sent">Password reset link sent to your @siswa.um.edu.my inbox.</string>
+    <string name="msg_verify_email_sent">Verification email sent to your @siswa.um.edu.my inbox.</string>
+    <string name="email_verified_badge">Email Verified</string>
+    <string name="email_unverified_badge">Email Not Verified</string>
+    <string name="btn_resend_verification">Resend Verification Email</string>
 
     <!-- Dashboard -->
     <string name="dashboard_greeting">Good study session,</string>
     <string name="dashboard_overall_label">Overall Library Occupancy</string>
+    <string name="dashboard_overall_placeholder">0%</string>
     <string name="dashboard_live_badge">LIVE</string>
     <string name="filter_all">All</string>
     <string name="filter_level_1">Level 1</string>
@@ -54,10 +59,13 @@
     <string name="status_high">Busy • %1$d%%</string>
     <string name="empty_zones">No study zones match this floor filter.</string>
     <string name="offline_banner">Showing cached/demo data. Connect Firebase for live sync.</string>
+    <string name="cd_overall_progress">Overall library occupancy progress bar</string>
+    <string name="cd_zone_progress">Study zone occupancy progress bar</string>
 
     <!-- Check-in & QR -->
     <string name="checkin_title">Digital Library Pass</string>
     <string name="checkin_subtitle">Present your pass or scan a zone QR standee to check in or out.</string>
+    <string name="checkin_default_student">UM Student</string>
     <string name="checkin_status_checked_out">Not Checked In</string>
     <string name="checkin_status_checked_in">Checked in at %1$s</string>
     <string name="btn_scan_qr">Scan Zone QR Code</string>
@@ -65,14 +73,25 @@
     <string name="scanner_instruction">Align the library zone QR code within the frame</string>
     <string name="scanner_cancel">Close</string>
     <string name="camera_permission_rationale">Camera permission is needed to scan zone QR codes. You can also use Simulate Scan for testing.</string>
+    <string name="camera_permission_settings_title">Camera Permission Required</string>
+    <string name="camera_permission_settings_msg">Camera access was permanently denied. Enable it in App Settings to scan QR standees, or continue using Simulate Scan.</string>
+    <string name="btn_open_settings">Open Settings</string>
     <string name="simulate_dialog_title">Simulate Zone QR Scan</string>
+    <string name="checkin_history_title">Recent Activity</string>
+    <string name="checkin_history_empty">No check-in history yet. Scan a zone QR to log your visit.</string>
+    <string name="log_action_in">Checked In</string>
+    <string name="log_action_out">Checked Out</string>
 
     <!-- AI Advisor -->
     <string name="ai_title">AI Study Advisor</string>
     <string name="ai_subtitle">Peak-hour forecasts and personalized study-space picks.</string>
     <string name="ai_forecast_title">Peak Hour Occupancy Forecast</string>
+    <string name="ai_forecast_weekday">Weekday</string>
+    <string name="ai_forecast_weekend">Weekend</string>
     <string name="ai_quietest_window">Quietest window: %1$s</string>
     <string name="ai_recommender_title">Smart Study-Space Recommender</string>
+    <string name="ai_rank_placeholder">#1 Pick</string>
+    <string name="ai_rank_format">#%1$d Pick</string>
     <string name="pref_noise_label">Noise Level</string>
     <string name="pref_noise_quiet">Quiet</string>
     <string name="pref_noise_moderate">Moderate</string>
@@ -95,9 +114,17 @@
     <string name="label_selected_date">Date: %1$s</string>
     <string name="btn_pick_date">Change Date</string>
     <string name="label_select_slot">Select Hourly Time Slot</string>
+    <string name="slot_9_10">9–10 AM</string>
+    <string name="slot_10_11">10–11 AM</string>
+    <string name="slot_11_12">11–12 PM</string>
+    <string name="slot_14_15">2–3 PM</string>
+    <string name="slot_15_16">3–4 PM</string>
+    <string name="slot_16_17">4–5 PM</string>
     <string name="btn_confirm_booking">Reserve Room</string>
+    <string name="btn_room_booked">Unavailable (Booked)</string>
     <string name="btn_cancel_booking">Cancel</string>
     <string name="room_capacity_format">%1$d pax • %2$s</string>
+    <string name="room_status_booked">Booked</string>
     <string name="empty_bookings">You have no active room reservations.</string>
     <string name="booking_confirmed">Reservation confirmed for %1$s (%2$s).</string>
     <string name="booking_cancelled">Reservation cancelled.</string>

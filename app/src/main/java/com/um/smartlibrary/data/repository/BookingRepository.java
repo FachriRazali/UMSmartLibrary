@@ -11,12 +11,15 @@ import com.um.smartlibrary.data.model.Reservation;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Manages discussion rooms and atomic, double-booking-safe reservations in Firestore.
+ * Manages discussion rooms, real-time slot availability via {@code roomLocks},
+ * and atomic, double-booking-safe reservations in Firestore.
  */
 public class BookingRepository {
 
@@ -26,6 +29,11 @@ public class BookingRepository {
 
     public interface ReservationsListener {
         void onReservationsUpdated(List<Reservation> reservations);
+        void onError(String message);
+    }
+
+    public interface BookedRoomsListener {
+        void onBookedRoomsUpdated(Set<String> bookedRoomIds);
         void onError(String message);
     }
 
@@ -79,6 +87,33 @@ public class BookingRepository {
     }
 
     /**
+     * Streams room IDs that are currently locked (booked by ANY student) for the given date and hour.
+     */
+    public ListenerRegistration observeBookedRoomIds(String date, int startHour, BookedRoomsListener listener) {
+        return db.collection("roomLocks")
+                .whereEqualTo("date", date)
+                .whereEqualTo("startHour", startHour)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        listener.onError(error.getMessage());
+                        return;
+                    }
+                    Set<String> booked = new HashSet<>();
+                    if (snapshots != null) {
+                        for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                            if (Reservation.STATUS_CONFIRMED.equals(doc.getString("status"))) {
+                                String roomId = doc.getString("roomId");
+                                if (roomId != null && !roomId.isEmpty()) {
+                                    booked.add(roomId);
+                                }
+                            }
+                        }
+                    }
+                    listener.onBookedRoomsUpdated(booked);
+                });
+    }
+
+    /**
      * Atomically reserves a room for [startHour, endHour) on {@code date}.
      * Uses a deterministic lock document {@code roomLocks/{roomId}_{date}_{startHour}}
      * inside a Firestore transaction to prevent concurrent double-booking.
@@ -105,6 +140,7 @@ public class BookingRepository {
             lockData.put("startHour", startHour);
             lockData.put("endHour", endHour);
             lockData.put("reservationId", reservationId);
+            lockData.put("userId", userId);
             lockData.put("status", Reservation.STATUS_CONFIRMED);
             transaction.set(lockRef, lockData);
 
@@ -128,12 +164,23 @@ public class BookingRepository {
           ));
     }
 
-    public void cancelReservation(Reservation reservation, ActionCallback callback) {
+    public void cancelReservation(Reservation reservation, String currentUserId, ActionCallback callback) {
         String lockId = buildSlotLockId(reservation.getRoomId(), reservation.getDate(), reservation.getStartHour());
         DocumentReference lockRef = db.collection("roomLocks").document(lockId);
         DocumentReference resRef = db.collection("reservations").document(reservation.getReservationId());
 
         db.runTransaction(transaction -> {
+            DocumentSnapshot resSnap = transaction.get(resRef);
+            if (!resSnap.exists()) {
+                throw new FirebaseFirestoreException("Reservation not found.", FirebaseFirestoreException.Code.NOT_FOUND);
+            }
+            String ownerId = resSnap.getString("userId");
+            if (currentUserId != null && ownerId != null && !currentUserId.equals(ownerId)) {
+                throw new FirebaseFirestoreException(
+                        "You can only cancel your own reservations.",
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED
+                );
+            }
             transaction.update(resRef, "status", Reservation.STATUS_CANCELLED);
             transaction.delete(lockRef);
             return null;

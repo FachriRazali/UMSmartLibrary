@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark Mode: Warm Charcoal & Muted Forest Palette -->
+    <color name="bg_cream">#121413</color>
+    <color name="bg_warm_cream">#1A1C1A</color>
+    <color name="surface_white">#1B1F1D</color>
+    <color name="border_hairline">#2B322E</color>
+    <color name="divider_subtle">#232825</color>
+
+    <!-- Brand Accents -->
+    <color name="primary_forest">#4CAF50</color>
+    <color name="primary_forest_dark">#388E3C</color>
+    <color name="secondary_sage">#96A88A</color>
+    <color name="accent_sage_soft">#1E3320</color>
+
+    <!-- Typography -->
+    <color name="text_charcoal">#F3F4F6</color>
+    <color name="text_slate">#9CA3AF</color>
+    <color name="text_muted">#6B7280</color>
+
+    <!-- Capacity Status Indicators -->
+    <color name="status_low_text">#81C784</color>
+    <color name="status_low_bg">#1B3320</color>
+    <color name="status_moderate_text">#FBBF24</color>
+    <color name="status_moderate_bg">#3A2E14</color>
+    <color name="status_high_text">#F87171</color>
+    <color name="status_high_bg">#3B1C1C</color>
+
+    <!-- Neutral & Interactive -->
+    <color name="chip_unselected_bg">#1B1F1D</color>
+    <color name="chip_selected_bg">#2E7D32</color>
+    <color name="progress_track">#2A302D</color>
+    <color name="scanner_overlay">#B3000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>

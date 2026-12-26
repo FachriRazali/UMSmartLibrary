@@ -26,8 +26,10 @@ import com.um.smartlibrary.utils.BookingUtils;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class BookingFragment extends Fragment {
 
@@ -37,12 +39,14 @@ public class BookingFragment extends Fragment {
     private RoomAdapter roomAdapter;
     private ReservationAdapter reservationAdapter;
     private ListenerRegistration reservationsListener;
+    private ListenerRegistration bookedRoomsListener;
 
     private final Calendar selectedCalendar = Calendar.getInstance();
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
     private int selectedStartHour = 9;
     private boolean showingMyBookings = false;
     private List<Reservation> activeReservations = new ArrayList<>();
+    private Set<String> bookedRoomIds = new HashSet<>();
 
     @Nullable
     @Override
@@ -76,6 +80,7 @@ public class BookingFragment extends Fragment {
             else if (id == R.id.slot_15) selectedStartHour = 15;
             else if (id == R.id.slot_16) selectedStartHour = 16;
             else selectedStartHour = 9;
+            subscribeToSlotAvailability();
         });
 
         binding.cgBookingTabs.setOnCheckedStateChangeListener((group, checkedIds) -> {
@@ -90,6 +95,8 @@ public class BookingFragment extends Fragment {
                 roomAdapter.submitList(rooms);
             }
         });
+
+        subscribeToSlotAvailability();
 
         FirebaseUser user = authRepository.getCurrentUser();
         if (user != null) {
@@ -116,6 +123,28 @@ public class BookingFragment extends Fragment {
         }
     }
 
+    private void subscribeToSlotAvailability() {
+        if (bookedRoomsListener != null) {
+            bookedRoomsListener.remove();
+            bookedRoomsListener = null;
+        }
+        String date = dateFormat.format(selectedCalendar.getTime());
+        bookedRoomsListener = bookingRepository.observeBookedRoomIds(date, selectedStartHour,
+                new BookingRepository.BookedRoomsListener() {
+                    @Override
+                    public void onBookedRoomsUpdated(Set<String> ids) {
+                        if (!isAdded()) return;
+                        bookedRoomIds = ids != null ? ids : new HashSet<>();
+                        roomAdapter.setBookedRoomIds(bookedRoomIds);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        // Fall back cleanly to transaction-time conflict validation
+                    }
+                });
+    }
+
     private void switchTab() {
         if (showingMyBookings) {
             binding.llSlotControls.setVisibility(View.GONE);
@@ -134,6 +163,7 @@ public class BookingFragment extends Fragment {
                 (view, year, month, dayOfMonth) -> {
                     selectedCalendar.set(year, month, dayOfMonth);
                     updateDateLabel();
+                    subscribeToSlotAvailability();
                 },
                 selectedCalendar.get(Calendar.YEAR),
                 selectedCalendar.get(Calendar.MONTH),
@@ -158,8 +188,8 @@ public class BookingFragment extends Fragment {
         int endHour = selectedStartHour + 1;
         String email = user.getEmail() != null ? user.getEmail() : "student@siswa.um.edu.my";
 
-        // Fast client-side check against user's own active bookings before Firestore transaction
-        if (BookingUtils.hasReservationConflict(activeReservations, room.getRoomId(), date, selectedStartHour, endHour)) {
+        if (bookedRoomIds.contains(room.getRoomId())
+                || BookingUtils.hasReservationConflict(activeReservations, room.getRoomId(), date, selectedStartHour, endHour)) {
             Toast.makeText(requireContext(), R.string.booking_conflict, Toast.LENGTH_LONG).show();
             return;
         }
@@ -185,7 +215,9 @@ public class BookingFragment extends Fragment {
     }
 
     private void cancelBooking(Reservation reservation) {
-        bookingRepository.cancelReservation(reservation, new BookingRepository.ActionCallback() {
+        FirebaseUser user = authRepository.getCurrentUser();
+        String uid = user != null ? user.getUid() : null;
+        bookingRepository.cancelReservation(reservation, uid, new BookingRepository.ActionCallback() {
             @Override
             public void onSuccess(String message) {
                 if (isAdded()) {
@@ -208,6 +240,10 @@ public class BookingFragment extends Fragment {
         if (reservationsListener != null) {
             reservationsListener.remove();
             reservationsListener = null;
+        }
+        if (bookedRoomsListener != null) {
+            bookedRoomsListener.remove();
+            bookedRoomsListener = null;
         }
         binding = null;
     }

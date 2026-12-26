@@ -2,16 +2,17 @@ package com.um.smartlibrary.data.repository;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.SetOptions;
 import com.um.smartlibrary.data.model.Student;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Handles Firebase Authentication and student profile persistence in {@code users/{uid}}.
+ * Handles Firebase Authentication (including email verification) and student profile persistence
+ * in {@code users/{uid}}.
  */
 public class AuthRepository {
 
@@ -41,6 +42,11 @@ public class AuthRepository {
         return auth.getCurrentUser() != null;
     }
 
+    public boolean isEmailVerified() {
+        FirebaseUser user = auth.getCurrentUser();
+        return user != null && user.isEmailVerified();
+    }
+
     public void login(String email, String password, AuthCallback callback) {
         auth.signInWithEmailAndPassword(email.trim(), password)
                 .addOnSuccessListener(result -> callback.onSuccess())
@@ -59,6 +65,9 @@ public class AuthRepository {
                         callback.onError("Account created, but user session unavailable.");
                         return;
                     }
+                    // Best-effort verification email to confirm ownership of @siswa.um.edu.my address.
+                    user.sendEmailVerification();
+
                     String uid = user.getUid();
                     Student student = new Student(
                             uid,
@@ -79,6 +88,30 @@ public class AuthRepository {
                 .addOnFailureListener(e -> callback.onError(
                         e.getMessage() != null ? e.getMessage() : "Registration failed."
                 ));
+    }
+
+    public void sendEmailVerification(AuthCallback callback) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            callback.onError("Not signed in.");
+            return;
+        }
+        user.sendEmailVerification()
+                .addOnSuccessListener(unused -> callback.onSuccess())
+                .addOnFailureListener(e -> callback.onError(
+                        e.getMessage() != null ? e.getMessage() : "Could not send verification email."
+                ));
+    }
+
+    public void refreshAuthState(AuthCallback callback) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            callback.onError("Not signed in.");
+            return;
+        }
+        user.reload()
+                .addOnSuccessListener(unused -> callback.onSuccess())
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
     public void sendPasswordReset(String email, AuthCallback callback) {
@@ -124,7 +157,7 @@ public class AuthRepository {
         updates.put("studyLevel", studyLevel);
 
         db.collection("users").document(user.getUid())
-                .update(updates)
+                .set(updates, SetOptions.merge())
                 .addOnSuccessListener(unused -> callback.onSuccess())
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }

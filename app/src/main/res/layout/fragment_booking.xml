@@ -117,42 +117,42 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
-                    android:text="9–10 AM" />
+                    android:text="@string/slot_9_10" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/slot_10"
                     style="@style/Widget.UM.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="10–11 AM" />
+                    android:text="@string/slot_10_11" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/slot_11"
                     style="@style/Widget.UM.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="11–12 PM" />
+                    android:text="@string/slot_11_12" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/slot_14"
                     style="@style/Widget.UM.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="2–3 PM" />
+                    android:text="@string/slot_14_15" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/slot_15"
                     style="@style/Widget.UM.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="3–4 PM" />
+                    android:text="@string/slot_15_16" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/slot_16"
                     style="@style/Widget.UM.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="4–5 PM" />
+                    android:text="@string/slot_16_17" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
     </LinearLayout>

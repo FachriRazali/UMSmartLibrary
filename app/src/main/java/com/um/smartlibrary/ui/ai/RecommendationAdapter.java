@@ -51,7 +51,8 @@ public class RecommendationAdapter extends RecyclerView.Adapter<RecommendationAd
         }
 
         void bind(ZoneRecommendation rec, int rank) {
-            binding.tvRankBadge.setText("#" + rank + " Pick");
+            binding.tvRankBadge.setText(binding.getRoot().getContext()
+                    .getString(com.um.smartlibrary.R.string.ai_rank_format, rank));
             binding.tvRecZoneName.setText(rec.getZone().getName() + " • " + rec.getZone().getFloorLabel());
             binding.tvRecSeats.setText(rec.getZone().getAvailableSeats() + " seats free");
             binding.tvRecReason.setText(rec.getReason());
