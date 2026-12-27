@@ -1,11 +1,15 @@
 package com.um.smartlibrary.ui.booking;
 
+import android.content.Context;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.um.smartlibrary.R;
 import com.um.smartlibrary.data.model.Reservation;
 import com.um.smartlibrary.databinding.ItemReservationCardBinding;
 import com.um.smartlibrary.utils.BookingUtils;
@@ -59,10 +63,25 @@ public class ReservationAdapter extends RecyclerView.Adapter<ReservationAdapter.
         }
 
         void bind(Reservation res, OnCancelClickListener listener) {
+            Context ctx = binding.getRoot().getContext();
             binding.tvResRoomName.setText(res.getRoomName());
             String range = BookingUtils.formatHourRange(res.getStartHour(), res.getEndHour());
             binding.tvResDatetime.setText(res.getDate() + " • " + range);
-            binding.btnCancelRes.setOnClickListener(v -> listener.onCancel(res));
+
+            boolean isConfirmed = Reservation.STATUS_CONFIRMED.equals(res.getStatus());
+            if (isConfirmed) {
+                binding.tvResStatus.setText(ctx.getString(R.string.booking_status_confirmed));
+                binding.tvResStatus.setTextColor(ContextCompat.getColor(ctx, R.color.status_low_text));
+                binding.tvResStatus.getBackground().setTint(ContextCompat.getColor(ctx, R.color.status_low_bg));
+                binding.btnCancelRes.setVisibility(View.VISIBLE);
+                binding.btnCancelRes.setOnClickListener(v -> listener.onCancel(res));
+            } else {
+                binding.tvResStatus.setText(ctx.getString(R.string.booking_status_cancelled));
+                binding.tvResStatus.setTextColor(ContextCompat.getColor(ctx, R.color.text_slate));
+                binding.tvResStatus.getBackground().setTint(ContextCompat.getColor(ctx, R.color.divider_subtle));
+                binding.btnCancelRes.setVisibility(View.GONE);
+                binding.btnCancelRes.setOnClickListener(null);
+            }
         }
     }
 }

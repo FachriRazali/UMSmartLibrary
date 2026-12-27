@@ -69,6 +69,7 @@
     <string name="checkin_status_checked_out">Not Checked In</string>
     <string name="checkin_status_checked_in">Checked in at %1$s</string>
     <string name="btn_scan_qr">Scan Zone QR Code</string>
+    <string name="btn_check_out_format">Check Out from %1$s</string>
     <string name="btn_simulate_scan">Simulate Scan (Emulator Demo)</string>
     <string name="scanner_instruction">Align the library zone QR code within the frame</string>
     <string name="scanner_cancel">Close</string>
@@ -77,8 +78,10 @@
     <string name="camera_permission_settings_msg">Camera access was permanently denied. Enable it in App Settings to scan QR standees, or continue using Simulate Scan.</string>
     <string name="btn_open_settings">Open Settings</string>
     <string name="simulate_dialog_title">Simulate Zone QR Scan</string>
+    <string name="simulate_checked_in_suffix">• Checked in (tap to check out)</string>
     <string name="checkin_history_title">Recent Activity</string>
     <string name="checkin_history_empty">No check-in history yet. Scan a zone QR to log your visit.</string>
+    <string name="checkin_history_error">Could not load activity: %1$s</string>
     <string name="log_action_in">Checked In</string>
     <string name="log_action_out">Checked Out</string>
 
@@ -123,6 +126,8 @@
     <string name="btn_confirm_booking">Reserve Room</string>
     <string name="btn_room_booked">Unavailable (Booked)</string>
     <string name="btn_cancel_booking">Cancel</string>
+    <string name="booking_status_confirmed">Confirmed</string>
+    <string name="booking_status_cancelled">Cancelled</string>
     <string name="room_capacity_format">%1$d pax • %2$s</string>
     <string name="room_status_booked">Booked</string>
     <string name="empty_bookings">You have no active room reservations.</string>

@@ -50,7 +50,7 @@ public class GeminiAiRecommender implements StudySpaceRecommender {
         }
 
         JsonObject body = buildPromptBody(baseline, preferences);
-        apiService.generateContent(BuildConfig.GEMINI_API_KEY, body).enqueue(new Callback<JsonObject>() {
+        apiService.generateContent(BuildConfig.GEMINI_API_KEY, body).enqueue(new retrofit2.Callback<JsonObject>() {
             @Override
             public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
                 if (response.isSuccessful() && response.body() != null) {

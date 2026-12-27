@@ -11,6 +11,7 @@ import com.um.smartlibrary.data.model.CheckInLog;
 import com.um.smartlibrary.data.model.StudyZone;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -131,10 +132,9 @@ public class CheckInRepository {
             listener.onLogsUpdated(new ArrayList<>());
             return null;
         }
+        // Single-field filter (no composite index required); sort newest-first on client.
         return db.collection("checkInLogs")
                 .whereEqualTo("userId", userId)
-                .orderBy("timestamp", Query.Direction.DESCENDING)
-                .limit(10)
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) {
                         listener.onError(error.getMessage());
@@ -148,6 +148,10 @@ public class CheckInRepository {
                                 logs.add(log);
                             }
                         }
+                    }
+                    Collections.sort(logs, (a, b) -> Long.compare(b.getTimestamp(), a.getTimestamp()));
+                    if (logs.size() > 15) {
+                        logs = new ArrayList<>(logs.subList(0, 15));
                     }
                     listener.onLogsUpdated(logs);
                 });

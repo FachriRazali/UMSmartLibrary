@@ -106,6 +106,11 @@ public class CheckInFragment extends Fragment {
             }
         });
 
+        binding.btnCheckOut.setOnClickListener(v -> {
+            if (currentStudent != null && currentStudent.getCurrentCheckInZone() != null) {
+                performZoneToggle(currentStudent.getCurrentCheckInZone());
+            }
+        });
         binding.btnScanQr.setOnClickListener(v -> checkPermissionAndScan());
         binding.btnSimulateScan.setOnClickListener(v -> showSimulateScanDialog());
     }
@@ -124,6 +129,7 @@ public class CheckInFragment extends Fragment {
             public void onLogsUpdated(List<CheckInLog> logs) {
                 if (!isAdded()) return;
                 boolean hasLogs = logs != null && !logs.isEmpty();
+                binding.tvHistoryEmpty.setText(getString(R.string.checkin_history_empty));
                 binding.tvHistoryEmpty.setVisibility(hasLogs ? View.GONE : View.VISIBLE);
                 binding.rvCheckinLogs.setVisibility(hasLogs ? View.VISIBLE : View.GONE);
                 logAdapter.submitList(logs);
@@ -132,6 +138,8 @@ public class CheckInFragment extends Fragment {
             @Override
             public void onError(String message) {
                 if (!isAdded()) return;
+                binding.tvHistoryEmpty.setText(getString(R.string.checkin_history_error,
+                        message != null ? message : "Unknown error"));
                 binding.tvHistoryEmpty.setVisibility(View.VISIBLE);
                 binding.rvCheckinLogs.setVisibility(View.GONE);
             }
@@ -154,10 +162,13 @@ public class CheckInFragment extends Fragment {
             binding.tvCheckinStatus.setText(getString(R.string.checkin_status_checked_in, display));
             binding.tvCheckinStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.status_low_text));
             binding.tvCheckinStatus.getBackground().setTint(ContextCompat.getColor(requireContext(), R.color.status_low_bg));
+            binding.btnCheckOut.setText(getString(R.string.btn_check_out_format, display));
+            binding.btnCheckOut.setVisibility(View.VISIBLE);
         } else {
             binding.tvCheckinStatus.setText(getString(R.string.checkin_status_checked_out));
             binding.tvCheckinStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_slate));
             binding.tvCheckinStatus.getBackground().setTint(ContextCompat.getColor(requireContext(), R.color.divider_subtle));
+            binding.btnCheckOut.setVisibility(View.GONE);
         }
     }
 
@@ -191,8 +202,13 @@ public class CheckInFragment extends Fragment {
     private void showSimulateScanDialog() {
         List<StudyZone> zones = SeedDataHelper.getDefaultZones();
         String[] labels = new String[zones.size()];
+        String currentZone = currentStudent != null ? currentStudent.getCurrentCheckInZone() : null;
         for (int i = 0; i < zones.size(); i++) {
-            labels[i] = zones.get(i).getName() + " (" + zones.get(i).getFloorLabel() + ")";
+            StudyZone z = zones.get(i);
+            String base = z.getName() + " (" + z.getFloorLabel() + ")";
+            labels[i] = z.getZoneId().equals(currentZone)
+                    ? base + " " + getString(R.string.simulate_checked_in_suffix)
+                    : base;
         }
 
         new AlertDialog.Builder(requireContext())
@@ -208,6 +224,7 @@ public class CheckInFragment extends Fragment {
             return;
         }
         binding.progressCheckin.setVisibility(View.VISIBLE);
+        binding.btnCheckOut.setEnabled(false);
         binding.btnScanQr.setEnabled(false);
         binding.btnSimulateScan.setEnabled(false);
 
@@ -220,6 +237,7 @@ public class CheckInFragment extends Fragment {
                     public void onResult(boolean checkedIn, String zoneName) {
                         if (!isAdded()) return;
                         binding.progressCheckin.setVisibility(View.GONE);
+                        binding.btnCheckOut.setEnabled(true);
                         binding.btnScanQr.setEnabled(true);
                         binding.btnSimulateScan.setEnabled(true);
                         String msg = checkedIn
@@ -232,6 +250,7 @@ public class CheckInFragment extends Fragment {
                     public void onError(String message) {
                         if (!isAdded()) return;
                         binding.progressCheckin.setVisibility(View.GONE);
+                        binding.btnCheckOut.setEnabled(true);
                         binding.btnScanQr.setEnabled(true);
                         binding.btnSimulateScan.setEnabled(true);
                         Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();

@@ -30,6 +30,21 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tv_res_room_name" />
 
+        <TextView
+            android:id="@+id/tv_res_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_pill_badge"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
+            android:text="@string/booking_status_confirmed"
+            android:textColor="@color/status_low_text"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_res_datetime" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_cancel_res"
             style="@style/Widget.UM.Button.Outlined"

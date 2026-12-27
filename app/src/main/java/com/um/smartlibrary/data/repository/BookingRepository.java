@@ -10,6 +10,7 @@ import com.um.smartlibrary.data.model.DiscussionRoom;
 import com.um.smartlibrary.data.model.Reservation;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -65,9 +66,9 @@ public class BookingRepository {
     }
 
     public ListenerRegistration observeUserReservations(String userId, ReservationsListener listener) {
+        // Single-field filter (no composite index required); sort active-first, then newest-first on client.
         return db.collection("reservations")
                 .whereEqualTo("userId", userId)
-                .orderBy("createdAt", Query.Direction.DESCENDING)
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) {
                         listener.onError(error.getMessage());
@@ -77,11 +78,22 @@ public class BookingRepository {
                     if (snapshots != null) {
                         for (DocumentSnapshot doc : snapshots.getDocuments()) {
                             Reservation r = doc.toObject(Reservation.class);
-                            if (r != null && Reservation.STATUS_CONFIRMED.equals(r.getStatus())) {
+                            if (r != null) {
+                                if (r.getReservationId() == null) {
+                                    r.setReservationId(doc.getId());
+                                }
                                 list.add(r);
                             }
                         }
                     }
+                    Collections.sort(list, (a, b) -> {
+                        boolean aConfirmed = Reservation.STATUS_CONFIRMED.equals(a.getStatus());
+                        boolean bConfirmed = Reservation.STATUS_CONFIRMED.equals(b.getStatus());
+                        if (aConfirmed != bConfirmed) {
+                            return aConfirmed ? -1 : 1;
+                        }
+                        return Long.compare(b.getCreatedAt(), a.getCreatedAt());
+                    });
                     listener.onReservationsUpdated(list);
                 });
     }
@@ -126,42 +138,42 @@ public class BookingRepository {
         DocumentReference resRef = db.collection("reservations").document(reservationId);
 
         db.runTransaction(transaction -> {
-            DocumentSnapshot lockSnap = transaction.get(lockRef);
-            if (lockSnap.exists() && Reservation.STATUS_CONFIRMED.equals(lockSnap.getString("status"))) {
-                throw new FirebaseFirestoreException(
-                        "This room is already booked for the selected date and time slot.",
-                        FirebaseFirestoreException.Code.ABORTED
-                );
-            }
+                    DocumentSnapshot lockSnap = transaction.get(lockRef);
+                    if (lockSnap.exists() && Reservation.STATUS_CONFIRMED.equals(lockSnap.getString("status"))) {
+                        throw new FirebaseFirestoreException(
+                                "This room is already booked for the selected date and time slot.",
+                                FirebaseFirestoreException.Code.ABORTED
+                        );
+                    }
 
-            Map<String, Object> lockData = new HashMap<>();
-            lockData.put("roomId", room.getRoomId());
-            lockData.put("date", date);
-            lockData.put("startHour", startHour);
-            lockData.put("endHour", endHour);
-            lockData.put("reservationId", reservationId);
-            lockData.put("userId", userId);
-            lockData.put("status", Reservation.STATUS_CONFIRMED);
-            transaction.set(lockRef, lockData);
+                    Map<String, Object> lockData = new HashMap<>();
+                    lockData.put("roomId", room.getRoomId());
+                    lockData.put("date", date);
+                    lockData.put("startHour", startHour);
+                    lockData.put("endHour", endHour);
+                    lockData.put("reservationId", reservationId);
+                    lockData.put("userId", userId);
+                    lockData.put("status", Reservation.STATUS_CONFIRMED);
+                    transaction.set(lockRef, lockData);
 
-            Reservation reservation = new Reservation(
-                    reservationId,
-                    room.getRoomId(),
-                    room.getName(),
-                    userId,
-                    userEmail,
-                    date,
-                    startHour,
-                    endHour,
-                    Reservation.STATUS_CONFIRMED,
-                    System.currentTimeMillis()
-            );
-            transaction.set(resRef, reservation);
-            return null;
-        }).addOnSuccessListener(unused -> callback.onSuccess("Reservation confirmed"))
-          .addOnFailureListener(e -> callback.onError(
-                  e.getMessage() != null ? e.getMessage() : "Could not complete reservation."
-          ));
+                    Reservation reservation = new Reservation(
+                            reservationId,
+                            room.getRoomId(),
+                            room.getName(),
+                            userId,
+                            userEmail,
+                            date,
+                            startHour,
+                            endHour,
+                            Reservation.STATUS_CONFIRMED,
+                            System.currentTimeMillis()
+                    );
+                    transaction.set(resRef, reservation);
+                    return null;
+                }).addOnSuccessListener(unused -> callback.onSuccess("Reservation confirmed"))
+                .addOnFailureListener(e -> callback.onError(
+                        e.getMessage() != null ? e.getMessage() : "Could not complete reservation."
+                ));
     }
 
     public void cancelReservation(Reservation reservation, String currentUserId, ActionCallback callback) {
@@ -170,22 +182,22 @@ public class BookingRepository {
         DocumentReference resRef = db.collection("reservations").document(reservation.getReservationId());
 
         db.runTransaction(transaction -> {
-            DocumentSnapshot resSnap = transaction.get(resRef);
-            if (!resSnap.exists()) {
-                throw new FirebaseFirestoreException("Reservation not found.", FirebaseFirestoreException.Code.NOT_FOUND);
-            }
-            String ownerId = resSnap.getString("userId");
-            if (currentUserId != null && ownerId != null && !currentUserId.equals(ownerId)) {
-                throw new FirebaseFirestoreException(
-                        "You can only cancel your own reservations.",
-                        FirebaseFirestoreException.Code.PERMISSION_DENIED
-                );
-            }
-            transaction.update(resRef, "status", Reservation.STATUS_CANCELLED);
-            transaction.delete(lockRef);
-            return null;
-        }).addOnSuccessListener(unused -> callback.onSuccess("Reservation cancelled"))
-          .addOnFailureListener(e -> callback.onError(e.getMessage()));
+                    DocumentSnapshot resSnap = transaction.get(resRef);
+                    if (!resSnap.exists()) {
+                        throw new FirebaseFirestoreException("Reservation not found.", FirebaseFirestoreException.Code.NOT_FOUND);
+                    }
+                    String ownerId = resSnap.getString("userId");
+                    if (currentUserId != null && ownerId != null && !currentUserId.equals(ownerId)) {
+                        throw new FirebaseFirestoreException(
+                                "You can only cancel your own reservations.",
+                                FirebaseFirestoreException.Code.PERMISSION_DENIED
+                        );
+                    }
+                    transaction.update(resRef, "status", Reservation.STATUS_CANCELLED);
+                    transaction.delete(lockRef);
+                    return null;
+                }).addOnSuccessListener(unused -> callback.onSuccess("Reservation cancelled"))
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
 
     public static String buildSlotLockId(String roomId, String date, int startHour) {
