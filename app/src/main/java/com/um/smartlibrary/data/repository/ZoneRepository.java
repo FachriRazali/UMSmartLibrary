@@ -3,6 +3,7 @@ package com.um.smartlibrary.data.repository;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.Query;
 import com.um.smartlibrary.data.model.StudyZone;
 
@@ -29,7 +30,7 @@ public class ZoneRepository {
     public ListenerRegistration observeZones(ZonesListener listener) {
         return db.collection("zones")
                 .orderBy("floorLevel", Query.Direction.ASCENDING)
-                .addSnapshotListener((snapshots, error) -> {
+                .addSnapshotListener(MetadataChanges.INCLUDE, (snapshots, error) -> {
                     if (error != null) {
                         listener.onZonesUpdated(SeedDataHelper.getDefaultZones(), true);
                         listener.onError(error.getMessage());
@@ -52,7 +53,8 @@ public class ZoneRepository {
                     if (zones.isEmpty()) {
                         listener.onZonesUpdated(SeedDataHelper.getDefaultZones(), true);
                     } else {
-                        listener.onZonesUpdated(zones, false);
+                        boolean isFromCache = snapshots.getMetadata().isFromCache();
+                        listener.onZonesUpdated(zones, isFromCache);
                     }
                 });
     }

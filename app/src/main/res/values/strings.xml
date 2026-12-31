@@ -59,6 +59,7 @@
     <string name="status_high">Busy • %1$d%%</string>
     <string name="empty_zones">No study zones match this floor filter.</string>
     <string name="offline_banner">Showing cached/demo data. Connect Firebase for live sync.</string>
+    <string name="offline_global_banner">You are offline — showing cached data. Reconnect to sync live updates.</string>
     <string name="cd_overall_progress">Overall library occupancy progress bar</string>
     <string name="cd_zone_progress">Study zone occupancy progress bar</string>
 

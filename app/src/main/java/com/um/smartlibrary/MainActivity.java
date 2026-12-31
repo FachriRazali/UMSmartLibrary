@@ -11,20 +11,25 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.um.smartlibrary.databinding.ActivityMainBinding;
+import com.um.smartlibrary.utils.NetworkMonitor;
 
 /**
- * Single-activity host using Android Navigation Component and BottomNavigationView.
+ * Single-activity host using Android Navigation Component, BottomNavigationView,
+ * and a live global offline banner backed by {@link NetworkMonitor}.
  */
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
     private NavController navController;
+    private NetworkMonitor networkMonitor;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        networkMonitor = new NetworkMonitor(this, this::updateOfflineBanner);
 
         NavHostFragment navHostFragment = (NavHostFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.nav_host_fragment);
@@ -51,5 +56,28 @@ public class MainActivity extends AppCompatActivity {
                     .build();
             navController.navigate(R.id.dashboardFragment, null, options);
         }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (networkMonitor != null) {
+            networkMonitor.start();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (networkMonitor != null) {
+            networkMonitor.stop();
+        }
+    }
+
+    private void updateOfflineBanner(boolean isOnline) {
+        if (binding == null) return;
+        int visibility = isOnline ? View.GONE : View.VISIBLE;
+        binding.tvOfflineBanner.setVisibility(visibility);
+        binding.offlineBannerDivider.setVisibility(visibility);
     }
 }
