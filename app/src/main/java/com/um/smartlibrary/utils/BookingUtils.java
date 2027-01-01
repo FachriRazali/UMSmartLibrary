@@ -10,6 +10,11 @@ import java.util.Locale;
  */
 public final class BookingUtils {
 
+    public static final int MAX_DAILY_BOOKINGS = 3;
+
+    public static boolean hasReachedDailyLimit(int currentBookingCount) {
+        return currentBookingCount >= MAX_DAILY_BOOKINGS;
+    }
     private BookingUtils() {
     }
 

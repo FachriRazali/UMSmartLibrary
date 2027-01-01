@@ -24,6 +24,8 @@ import java.util.UUID;
  */
 public class BookingRepository {
 
+    public static final int MAX_DAILY_BOOKINGS = 3;
+
     public interface RoomsCallback {
         void onRoomsLoaded(List<DiscussionRoom> rooms);
     }
@@ -127,52 +129,75 @@ public class BookingRepository {
 
     /**
      * Atomically reserves a room for [startHour, endHour) on {@code date}.
-     * Uses a deterministic lock document {@code roomLocks/{roomId}_{date}_{startHour}}
+     * Enforces a maximum of {@link #MAX_DAILY_BOOKINGS} confirmed bookings per user per day,
+     * and uses a deterministic lock document {@code roomLocks/{roomId}_{date}_{startHour}}
      * inside a Firestore transaction to prevent concurrent double-booking.
      */
     public void createReservation(DiscussionRoom room, String userId, String userEmail,
                                   String date, int startHour, int endHour, ActionCallback callback) {
-        String lockId = buildSlotLockId(room.getRoomId(), date, startHour);
-        DocumentReference lockRef = db.collection("roomLocks").document(lockId);
-        String reservationId = UUID.randomUUID().toString();
-        DocumentReference resRef = db.collection("reservations").document(reservationId);
-
-        db.runTransaction(transaction -> {
-                    DocumentSnapshot lockSnap = transaction.get(lockRef);
-                    if (lockSnap.exists() && Reservation.STATUS_CONFIRMED.equals(lockSnap.getString("status"))) {
-                        throw new FirebaseFirestoreException(
-                                "This room is already booked for the selected date and time slot.",
-                                FirebaseFirestoreException.Code.ABORTED
-                        );
+        // Single-field filter (no composite index required); count confirmed bookings for this date.
+        db.collection("reservations")
+                .whereEqualTo("userId", userId)
+                .get()
+                .addOnSuccessListener(snapshots -> {
+                    int dailyCount = 0;
+                    for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                        if (date.equals(doc.getString("date"))
+                                && Reservation.STATUS_CONFIRMED.equals(doc.getString("status"))) {
+                            dailyCount++;
+                        }
+                    }
+                    if (dailyCount >= MAX_DAILY_BOOKINGS) {
+                        callback.onError("Daily limit reached: You can only have up to "
+                                + MAX_DAILY_BOOKINGS + " bookings per day.");
+                        return;
                     }
 
-                    Map<String, Object> lockData = new HashMap<>();
-                    lockData.put("roomId", room.getRoomId());
-                    lockData.put("date", date);
-                    lockData.put("startHour", startHour);
-                    lockData.put("endHour", endHour);
-                    lockData.put("reservationId", reservationId);
-                    lockData.put("userId", userId);
-                    lockData.put("status", Reservation.STATUS_CONFIRMED);
-                    transaction.set(lockRef, lockData);
+                    String lockId = buildSlotLockId(room.getRoomId(), date, startHour);
+                    DocumentReference lockRef = db.collection("roomLocks").document(lockId);
+                    String reservationId = UUID.randomUUID().toString();
+                    DocumentReference resRef = db.collection("reservations").document(reservationId);
 
-                    Reservation reservation = new Reservation(
-                            reservationId,
-                            room.getRoomId(),
-                            room.getName(),
-                            userId,
-                            userEmail,
-                            date,
-                            startHour,
-                            endHour,
-                            Reservation.STATUS_CONFIRMED,
-                            System.currentTimeMillis()
-                    );
-                    transaction.set(resRef, reservation);
-                    return null;
-                }).addOnSuccessListener(unused -> callback.onSuccess("Reservation confirmed"))
+                    db.runTransaction(transaction -> {
+                                DocumentSnapshot lockSnap = transaction.get(lockRef);
+                                if (lockSnap.exists() && Reservation.STATUS_CONFIRMED.equals(lockSnap.getString("status"))) {
+                                    throw new FirebaseFirestoreException(
+                                            "This room is already booked for the selected date and time slot.",
+                                            FirebaseFirestoreException.Code.ABORTED
+                                    );
+                                }
+
+                                Map<String, Object> lockData = new HashMap<>();
+                                lockData.put("roomId", room.getRoomId());
+                                lockData.put("date", date);
+                                lockData.put("startHour", startHour);
+                                lockData.put("endHour", endHour);
+                                lockData.put("reservationId", reservationId);
+                                lockData.put("userId", userId);
+                                lockData.put("status", Reservation.STATUS_CONFIRMED);
+                                transaction.set(lockRef, lockData);
+
+                                Reservation reservation = new Reservation(
+                                        reservationId,
+                                        room.getRoomId(),
+                                        room.getName(),
+                                        userId,
+                                        userEmail,
+                                        date,
+                                        startHour,
+                                        endHour,
+                                        Reservation.STATUS_CONFIRMED,
+                                        System.currentTimeMillis()
+                                );
+                                transaction.set(resRef, reservation);
+                                return null;
+                            }).addOnSuccessListener(unused -> callback.onSuccess("Reservation confirmed"))
+                            .addOnFailureListener(e -> callback.onError(
+                                    e.getMessage() != null ? e.getMessage() : "Could not complete reservation."
+                            ));
+                })
                 .addOnFailureListener(e -> callback.onError(
-                        e.getMessage() != null ? e.getMessage() : "Could not complete reservation."
+                        e.getMessage() != null ? e.getMessage() : "Could not verify daily booking limit."
                 ));
     }
 
