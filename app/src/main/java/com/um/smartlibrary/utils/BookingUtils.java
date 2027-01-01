@@ -17,7 +17,6 @@ public final class BookingUtils {
     }
     private BookingUtils() {
     }
-
     /**
      * Checks whether two half-open intervals [start1, end1) and [start2, end2) overlap.
      */

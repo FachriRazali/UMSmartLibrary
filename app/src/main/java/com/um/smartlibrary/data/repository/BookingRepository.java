@@ -224,7 +224,6 @@ public class BookingRepository {
                 }).addOnSuccessListener(unused -> callback.onSuccess("Reservation cancelled"))
                 .addOnFailureListener(e -> callback.onError(e.getMessage()));
     }
-
     public static String buildSlotLockId(String roomId, String date, int startHour) {
         return roomId + "_" + date + "_" + startHour;
     }
